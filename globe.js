@@ -66,7 +66,7 @@ const MOONS={marsmoons:['phobos','deimos'],jupitermoons:['io','europa','ganymede
 const Globe=(()=>{
   const FS=`#version 300 es
 precision highp float;uniform sampler2D T,G;uniform mat3 M;uniform vec2 S;uniform float r,f,k;uniform vec4 rim;out vec4 o;
-const vec3 L=vec3(-.5,.46,.733);const float A=1.236,B=2.327;
+uniform vec3 L;uniform float hd;const float A=1.236,B=2.327;
 vec4 ring(vec3 q){float d=length(q.xz);if(d<A||d>B)return vec4(0);vec4 c=texture(G,vec2((d-A)/(B-A),.5));return c;}
 void main(){vec2 p=(gl_FragCoord.xy-S*.5)/r;vec3 O=vec3(p,0)*M,D=vec3(0,0,-1)*M,l=L*M,q=vec3(1.,1./f,1.),a=O*q,b=D*q;
  float bb=dot(b,b),ab=dot(a,b),h=ab*ab-bb*(dot(a,a)-1.),e=clamp(h/max(fwidth(h),1e-5)+.5,0.,1.);
@@ -75,24 +75,24 @@ void main(){vec2 p=(gl_FragCoord.xy-S*.5)/r;vec3 O=vec3(p,0)*M,D=vec3(0,0,-1)*M,
  vec2 dx=vec2(dFdx(x),dFdx(y)),dy=vec2(dFdy(x),dFdy(y)),ex=vec2(dFdx(x2),dFdx(y)),ey=vec2(dFdy(x2),dFdy(y));
  if(abs(ex.x)<abs(dx.x))dx=ex;if(abs(ey.x)<abs(dy.x))dy=ey;
  vec3 c=textureGrad(T,vec2(x,y),clamp(dx,-.02,.02),clamp(dy,-.02,.02)).rgb;
- float g=dot(n,l),z=clamp(-dot(n,D),0.,1.),w=smoothstep(-.35,.85,g);
+ float g=dot(n,l),z=clamp(-dot(n,D),0.,1.),w=mix(smoothstep(-.35,.85,g),smoothstep(-.10,.42,g)*(.55+.45*max(g,0.)),hd);
  if(k>.5&&l.y*P.y<0.){vec3 s=P-l*(P.y/l.y);w*=1.-.6*ring(s).a;}
- c*=mix(.2,1.13,w);c+=rim.rgb*rim.a*pow(1.-z,2.6)*(.25+.75*w);vec4 R=vec4(min(c,1.),1.)*e;
+ c*=mix(mix(.2,.10,hd),mix(1.13,1.3,hd),w);c+=rim.rgb*rim.a*pow(1.-z,2.6)*(.25+.75*w);vec4 R=vec4(min(c,1.),1.)*e;
  if(k>.5){float tr=-O.y/D.y;vec3 Q=O+D*tr;vec4 v=ring(Q);float pl=dot(Q,l);vec3 m=(Q-l*pl);float sh=pl<0.?smoothstep(.93,1.02,length(m*vec3(1.,1.06,1.))):1.;
   vec4 V=vec4(v.rgb*mix(.12,1.,sh),1.)*v.a;R=(e<.01||tr<t)?V+R*(1.-V.a):R+V*(1.-R.a);}
  o=R;}`;
-  let g,cv,P,U={},tex={},ringT;
+  let g,cv,P,U={},tex={},mini={},ringT;const LIT=[-.5,.46,.733];
   function init(){if(g!==undefined)return g;cv=document.createElement('canvas');g=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:true,depth:true})||null;if(!g)return g;
     const s=(t,c)=>{const x=g.createShader(t);g.shaderSource(x,c);g.compileShader(x);return x};P=g.createProgram();
     g.attachShader(P,s(g.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(p,0,1);}'));g.attachShader(P,s(g.FRAGMENT_SHADER,FS));g.linkProgram(P);
     if(!g.getProgramParameter(P,g.LINK_STATUS)){console.warn(g.getProgramInfoLog(P));return g=null}
-    RP=g.createProgram();g.attachShader(RP,s(g.VERTEX_SHADER,RV));g.attachShader(RP,s(g.FRAGMENT_SHADER,RF));g.linkProgram(RP);if(!g.getProgramParameter(RP,g.LINK_STATUS)){console.warn(g.getProgramInfoLog(RP));return g=null}for(const n of['M','S','r','tint'])RU[n]=g.getUniformLocation(RP,n);
-    g.useProgram(P);for(const n of['T','G','M','S','r','f','k','rim'])U[n]=g.getUniformLocation(P,n);g.uniform1i(U.T,0);g.uniform1i(U.G,1);
-    cv.addEventListener('webglcontextlost',()=>{g=undefined;tex={};ringT=null;rocks={};BP=SP=MP=null;VP={};meshes={};cube=null;YP=null;StandGL.reset()});return g}
+    RP=g.createProgram();g.attachShader(RP,s(g.VERTEX_SHADER,RV));g.attachShader(RP,s(g.FRAGMENT_SHADER,RF));g.linkProgram(RP);if(!g.getProgramParameter(RP,g.LINK_STATUS)){console.warn(g.getProgramInfoLog(RP));return g=null}for(const n of['M','S','r','tint','L'])RU[n]=g.getUniformLocation(RP,n);
+    g.useProgram(P);for(const n of['T','G','M','S','r','f','k','rim','L','hd'])U[n]=g.getUniformLocation(P,n);g.uniform1i(U.T,0);g.uniform1i(U.G,1);
+    cv.addEventListener('webglcontextlost',()=>{g=undefined;tex={};mini={};ringT=null;rocks={};BP=SP=MP=null;VP={};meshes={};cube=null;YP=null;StandGL.reset()});return g}
   /* Phobos and Deimos are not balls, so they are drawn from their measured shapes instead */
   const RV=`#version 300 es
 in vec3 p,n;in vec2 t;uniform mat3 M;uniform vec2 S;uniform float r;out vec3 N;out vec2 v;void main(){vec3 q=M*p;N=M*n;v=t;gl_Position=vec4(q.xy*2.*r/S,-q.z*.5,1);}`,RF=`#version 300 es
-precision highp float;in vec3 N;in vec2 v;uniform sampler2D T;uniform vec3 tint;out vec4 o;void main(){float g=dot(normalize(N),vec3(-.5,.46,.733)),w=smoothstep(-.12,.95,g);vec3 c=texture(T,v).rgb*tint;o=vec4(min(c*mix(.07,1.5,w),1.),1);}`;
+precision highp float;in vec3 N;in vec2 v;uniform sampler2D T;uniform vec3 tint,L;out vec4 o;void main(){float g=dot(normalize(N),L),w=smoothstep(-.12,.95,g);vec3 c=texture(T,v).rgb*tint;o=vec4(min(c*mix(.07,1.5,w),1.),1);}`;
   let RP,RU={},rocks={};
   function rock(id){if(rocks[id])return rocks[id];const W=SHAPES.w,H=SHAPES.h,b=atob(SHAPES[id]),R=(i,j)=>{const k=2*(j*W+(i+W)%W);return(b.charCodeAt(k)|b.charCodeAt(k+1)<<8)/65535},P=(i,j)=>{const a=(i/W-.5)*2*Math.PI,l=(.5-j/(H-1))*Math.PI,q=R(i,j),c=Math.cos(l)*q;return[c*Math.sin(a),Math.sin(l)*q,c*Math.cos(a)]};
     const V=[],I=[],sum=new Float32Array((W+1)*H*3),pos=[];for(let j=0;j<H;j++)for(let i=0;i<=W;i++)pos.push(P(i,j));
@@ -201,13 +201,15 @@ precision highp float;uniform sampler2D T;uniform mat3 M;uniform vec2 S,F;unifor
   /* around a single world the direction is ours to pick: each opens on its own stretch of the Milky Way */
   const skyAt={},skyFor=(id,m)=>{let a=skyAt[id];if(a===undefined){let h=7;for(const x of id)h=(h*31+x.charCodeAt(0))%997;a=skyAt[id]=-GLOBES[id].lon*Math.PI/180+Math.PI+(h%2?1:-1)*(.35+h/997*.75)}const c=Math.cos(a),s=Math.sin(a);return m.map(r=>[r[0]*c+r[2]*s,r[1],-r[0]*s+r[2]*c])};
   const starry=id=>{const b=GLOBES[id];return!!b.sys||!b.vol&&!b.map&&!b.atom&&b.sim!==1&&b.sim!==true&&!NOSKY.has(id)};
+  /* a light copy of a world's map, for when it is small on screen: there can be a dozen at once */
+  async function small(id){const b=GLOBES[id];if(mini[id]||b.sim||!init())return;const[i,r]=await Promise.all([pic(`maps/${id}.webp`),b.rings&&!ringT?pic('maps/rings.png'):null]);const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,512,256);if(!init())return;g.activeTexture(g.TEXTURE0);if(!mini[id])mini[id]=up(c,true);if(r&&!ringT)ringT=up(r,false)}
   const size=(id,W,H)=>GLOBES[id].vol||GLOBES[id].map||GLOBES[id].atom||GLOBES[id].sim===2?Math.min(W,H)/2*.98:GLOBES[id].sim?Math.min(W,H*1.25)/2:GLOBES[id].rings?Math.min(W*.485/2.327,H*.47):Math.min(W,H)/2*.94;
-  function draw(id,st,out){if(GLOBES[id].sys){st.more=SYS.draw(id,st,out);return true}if(GLOBES[id].atom){atomDraw(GLOBES[id].atom,st,out);return true}if(GLOBES[id].map){st.more=lgDraw(st,out);return true}if(!init()||(GLOBES[id].vol?!VP[VOLS[id].p||id]||VOLS[id].tex&&!tex[id]:GLOBES[id].mesh?!meshes[GLOBES[id].mesh]:GLOBES[id].sim?!(GLOBES[id].sim===2?SP:BP):!tex[id]))return false;const W=out.width,H=out.height,b=GLOBES[id];if(cv.width<W||cv.height<H){cv.width=Math.max(W,cv.width);cv.height=Math.max(H,cv.height)}
+  function draw(id,st,out){if(GLOBES[id].sys){st.more=SYS.draw(id,st,out);return true}if(GLOBES[id].atom){atomDraw(GLOBES[id].atom,st,out);return true}if(GLOBES[id].map){st.more=lgDraw(st,out);return true}if(!init()||(GLOBES[id].vol?!VP[VOLS[id].p||id]||VOLS[id].tex&&!tex[id]:GLOBES[id].mesh?!meshes[GLOBES[id].mesh]:GLOBES[id].sim?!(GLOBES[id].sim===2?SP:BP):!(tex[id]||st.small&&mini[id])))return false;const W=out.width,H=out.height,b=GLOBES[id];if(cv.width<W||cv.height<H){cv.width=Math.max(W,cv.width);cv.height=Math.max(H,cv.height)}
     const cy=Math.cos(st.yaw),sy=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch),z=(b.roll||0)*Math.PI/180,cz=Math.cos(z),sz=Math.sin(z);
     const X=[[cy,0,sy],[sp*sy,cp,-sp*cy],[-cp*sy,sp,cp*cy]],m=[X[0].map((v,i)=>cz*v-sz*X[1][i]),X[0].map((v,i)=>sz*v+cz*X[1][i]),X[2]];if(st.m)[0,1,2].forEach(i=>m[i]=st.m[i]);
     /* where the middle of the view sits on the model: st.c, in model radii. ox, oy: how far that moves the picture, in pixels. */
     const PX=size(id,W,H)*(st.zoom||1),cc=st.c||[0,0,0],ox=-(m[0][0]*cc[0]+m[0][1]*cc[1]+m[0][2]*cc[2])*PX,oy=-(m[1][0]*cc[0]+m[1][1]*cc[1]+m[1][2]*cc[2])*PX;st.px=PX;st.M=m;const back=!!st.sky&&(sky(out,m,.95,id),true);
-    g.viewport(0,0,W,H);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);if(!b.sim&&!b.mesh){g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex[id])}if(ringT){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,ringT)}
+    g.viewport(0,0,W,H);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);if(!b.sim&&!b.mesh){g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex[id]||mini[id])}if(ringT){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,ringT)}
     const u=b.sim?BU:b.tint?RU:U;if(b.vol){const{q,u}=VP[VOLS[id].p||id],R=size(id,W,H)*(st.zoom||1);g.useProgram(q);g.uniformMatrix3fv(u.M,false,[m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]]);g.uniform2f(u.S,W+2*ox,H+2*oy);g.uniform1f(u.r,R);g.uniform1f(u.lod,Math.max(0,Math.log2(480/R)));g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_3D,cube);g.activeTexture(g.TEXTURE0);g.drawArrays(g.TRIANGLES,0,3);const c=out.getContext('2d');c.drawImage(cv,0,cv.height-H,W,H,0,0,W,H);return true}
     const M9=[m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]],fin=()=>{const c=out.getContext('2d');if(!back)c.clearRect(0,0,W,H);c.drawImage(cv,0,cv.height-H,W,H,0,0,W,H);return true};
     if(b.mesh){const k=meshes[b.mesh],Z=st.zoom||1,q=PERSON.at[id.slice(2)],now=performance.now(),mul=v=>[0,1,2].map(r=>m[r][0]*v[0]+m[r][1]*v[1]+m[r][2]*v[2]);
@@ -223,7 +225,7 @@ precision highp float;uniform sampler2D T;uniform mat3 M;uniform vec2 S,F;unifor
           x.strokeStyle='#ffb066';x.lineWidth=1.5*d;x.beginPath();x.moveTo(lx,ly+9*d);x.lineTo(hx,hy-1*d);x.stroke();x.fillStyle='rgba(20,14,8,.82)';x.beginPath();x.roundRect(lx-tw/2,ly-10*d,tw,20*d,10*d);x.fill();x.stroke();x.fillStyle='#ffd9b0';x.textAlign='center';x.textBaseline='middle';x.fillText('6 ft',lx,ly+.5*d);x.restore()}return true}
       g.bindVertexArray(null);g.disable(g.DEPTH_TEST);return fin()}
     if(b.sim===2){const[P,Q]=spots(st.t||30);g.useProgram(SP);g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_3D,cube);g.uniform1i(SU.V,2);g.uniformMatrix3fv(SU.M,false,M9);g.uniform2f(SU.S,W+2*ox,H+2*oy);g.uniform1f(SU.r,size(id,W,H)*(st.zoom||1));g.uniform1f(SU.t,st.t||30);g.uniform1f(SU.uv,SUN.uv);g.uniform4fv(SU.P,P);g.uniform3fv(SU.Q,Q);g.drawArrays(g.TRIANGLES,0,3);return fin()}
-    g.useProgram(b.sim?BP:b.tint?RP:P);g.uniformMatrix3fv(u.M,false,[m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]]);
+    g.useProgram(b.sim?BP:b.tint?RP:P);if(!b.sim){g.uniform3fv(u.L,st.l||LIT);if(!b.tint)g.uniform1f(U.hd,st.hard?1:0)}g.uniformMatrix3fv(u.M,false,[m[0][0],m[1][0],m[2][0],m[0][1],m[1][1],m[2][1],m[0][2],m[1][2],m[2][2]]);
     if(b.sim){g.uniform2f(u.S,W+2*ox,H+2*oy);g.uniform1f(u.r,size(id,W,H)*(st.zoom||1));g.uniform1f(u.t,st.t||0);g.drawArrays(g.TRIANGLES,0,3)}else if(b.tint){const k=rock(id);g.viewport(Math.round(ox),Math.round(oy),W,H);g.uniform2f(u.S,W,H);g.uniform1f(u.r,size(id,W,H)*(st.zoom||1));g.uniform3fv(u.tint,b.tint);g.enable(g.DEPTH_TEST);g.bindVertexArray(k.vao);g.drawElements(g.TRIANGLES,k.n,g.UNSIGNED_SHORT,0);g.bindVertexArray(null);g.disable(g.DEPTH_TEST)}else{
     g.uniform2f(U.S,W+2*ox,H+2*oy);g.uniform1f(U.r,size(id,W,H)*(st.zoom||1));g.uniform1f(U.f,1-(b.flat||0));g.uniform1f(U.k,b.rings?1:0);g.uniform4fv(U.rim,b.rim||[0,0,0,0]);
     g.drawArrays(g.TRIANGLES,0,3)}
@@ -258,7 +260,7 @@ precision highp float;uniform sampler2D T;uniform mat3 M;uniform vec2 S,F;unifor
     const flyTo=(z1,c1,f)=>{z1=clampZ(z1);v=vp=0;let c0=[...st.c];if(sys&&f!==undefined&&f!==st.focus){const a=SYS.pos(id,st.focus),b=SYS.pos(id,f);c0=c0.map((v,i)=>v+a[i]-b[i]);st.focus=go.focus=f}
       const z0=st.zoom,D=Math.hypot(...c0.map((v,i)=>v-c1[i]))*(st.px||1)/z0,W=Math.min(out.width,out.height),dip=Math.max(0,Math.log(Math.min(z0,z1)*D/W/.9)),r=Math.abs(Math.log(z1/z0));fly={t:performance.now(),T:calm?1:Math.min(2600,700+190*r+260*dip),a:Math.log(z0),b:Math.log(z1),z0,z1,c0,c1,dip,flat:r<.08};wake()};
     /* turn so that the ground under the finger keeps pace with it, even when the globe is tipped */
-    const turn=(dx,dy,t)=>{const R=size(id,out.clientWidth,out.clientHeight)*go.zoom;let y=dx/R,p=0;if(full){const X=cr*dx-sr*dy,Y=sr*dx+cr*dy;y=X/R/Math.max(.45,Math.cos(go.pitch));p=Y/R}
+    const turn=(dx,dy,t)=>{const R=size(id,out.clientWidth,out.clientHeight)*(sys||GLOBES[id].map?Math.min(1,go.zoom):go.zoom);let y=dx/R,p=0;if(full){const X=cr*dx-sr*dy,Y=sr*dx+cr*dy;y=X/R/Math.max(.45,Math.cos(go.pitch));p=Y/R}
       const q=go.pitch;go.yaw+=y;way+=y;go.pitch=lim(q+p);log.push([t,y,go.pitch-q]);while(log.length&&t-log[0][0]>90)log.shift()};
     out.style.touchAction=full?'none':'pan-y';
     out.onpointerdown=e=>{if(pts.size>1)return;if(fly){fly=null;go.zoom=st.zoom;go.c=[...st.c]}mid=null;slip=full&&(move||e.button===2||e.shiftKey);pts.set(e.pointerId,[e.clientX,e.clientY]);try{out.setPointerCapture(e.pointerId)}catch(_){}if(pts.size===1){moved=0;lock=false;way=0;from=[e.clientX,e.clientY];go.yaw=st.yaw;go.pitch=st.pitch}else moved=99;v=vp=0;gap=0;log=[];wake()};
@@ -281,7 +283,7 @@ precision highp float;uniform sampler2D T;uniform mat3 M;uniform vec2 S,F;unifor
       /* a tap brings that spot to the middle: globes turn to face it, everything else slides over */
       center:e=>{const r=out.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,b=GLOBES[id],R=st.px/dpr();if(!R)return;if(!b.mesh&&!b.vol&&!b.sim&&!b.atom&&!b.sys&&!b.map){const m=st.M,X=x/R+m[0].reduce((a,v,i)=>a+v*st.c[i],0),Y=-y/R+m[1].reduce((a,v,i)=>a+v*st.c[i],0),q=X*X+Y*Y;if(q<.96){const ax=cr*X+sr*Y,ay=-sr*X+cr*Y;glide({yaw:go.yaw-Math.atan2(ax,Math.sqrt(1-q)),pitch:lim(go.pitch+Math.asin(ay)*-1)},130);flyTo(go.zoom,[0,0,0])}return}
         const M=st.M;flyTo(go.zoom,st.c.map((v,i)=>v+(x*M[0][i]-y*M[1][i])/R))}}}
-  return{stand:(out,sc,v)=>!!init()&&!!skyRaw&&skyMake()&&StandGL.draw({g,cv,prog,tex,ringT,skyTex,skyVao,skyN},out,sc,v),sky,skyLoad,starry,ok:()=>!!init(),load,draw,live,start,size,has:id=>GLOBES[id].sim===2?!!SP:!!tex[id]}
+  return{stand:(out,sc,v)=>!!init()&&!!skyRaw&&skyMake()&&StandGL.draw({g,cv,prog,tex,ringT,skyTex,skyVao,skyN},out,sc,v),sky,skyLoad,starry,ok:()=>!!init(),load,draw,live,start,size,small,hasSmall:id=>!!(mini[id]||tex[id]),has:id=>GLOBES[id].sim===2?!!SP:!!tex[id]}
 })();
 let pageGlobe=null;
 const globeOff=()=>{pageGlobe?.stop();pageGlobe=null};

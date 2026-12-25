@@ -49,13 +49,18 @@ const LINE=[['sun3','The Sun',695700,7.25],['mercury','Mercury',2440.5,0],['venu
  SYS.top=id=>{const S=SMAP[GLOBES[id].sys];return S.line?Math.max(6,1.5*(S.Rt||S.R)/S.rmin):1.7*S.R/S.rmin};
  const thumbs={},sc=document.createElement('canvas');
  const thumb=id=>{let t=thumbs[id];if(!t){t=thumbs[id]=new Image();t.onload=()=>SYS.poke?.();t.src=`cut/m-${id}.webp`}return t.complete&&t.naturalWidth?t:null};
- SYS.load=async id=>{Globe.skyLoad();const S=SMAP[GLOBES[id].sys],ids=S.line?LINE.map(b=>b[0]):S.B.map(b=>b.id);await Promise.all(ids.filter(Boolean).map(async i=>{const t=thumbs[i]||=new Image();if(!t.src)t.src=`cut/m-${i}.webp`;try{await t.decode()}catch(e){}}))};
+ SYS.load=async id=>{Globe.skyLoad();const S=SMAP[GLOBES[id].sys],ids=S.line?LINE.map(b=>b[0]):S.B.map(b=>b.id);await Promise.all(ids.filter(Boolean).map(async i=>{const t=thumbs[i]||=new Image();if(!t.src)t.src=`cut/m-${i}.webp`;try{await Promise.all([t.decode(),Globe.small(i)])}catch(e){}}))};
  const asked={};
- function paintBody(c,b,x,y,r,m,d,W,H,t){const id=b.id,ext=id==='saturn'?2.45:id==='sun3'?1.6:1.05;if(x+r*ext<0||y+r*ext<0||x-r*ext>W||y-r*ext>H)return;
+ const sprites={},FLAT=[-.5,.46,.733];let left=0,late=false;
+ function paintBody(c,b,x,y,r,m,d,W,H,t,l){const id=b.id,ext=id==='saturn'?2.45:id==='sun3'?1.6:1.05;if(x+r*ext<0||y+r*ext<0||x-r*ext>W||y-r*ext>H)return;
   if(r<1.4*d){c.fillStyle={sun3:'#ffd98a',earth:'#8fc4ff',mars:'#ff9c6b',neptune:'#7fa8ff',uranus:'#aee9f2'}[id]||'#e6e2d8';c.beginPath();c.arc(x,y,Math.max(r,1.2*d),0,7);c.fill();return}
-  if(!id){const g=c.createRadialGradient(x-r*.4,y-r*.45,0,x,y,r*1.05);g.addColorStop(0,'#a9a6a0');g.addColorStop(.6,'#77746e');g.addColorStop(1,'#35332f');c.fillStyle=g;c.beginPath();c.ellipse(x,y,r*1.04,r*.86,-.4,0,7);c.fill();return}
-  if(r>22*d||id==='saturn'&&r>5*d){if(Globe.has(id)){let R=r,k=1;const side=Math.min(2048,Math.ceil(2*r*ext));k=side/(2*r*ext);if(sc.width!==side||sc.height!==side)sc.width=sc.height=side;const z=r*k/Globe.size(id,side,side)*(id==='sun3'?1.36:1);if(Globe.draw(id,{yaw:0,pitch:0,zoom:z,m,t:30+t},sc)){c.drawImage(sc,x-side/2/k,y-side/2/k,side/k,side/k);return}}
+  if(!id){const g=c.createRadialGradient(x+l[0]*r*.75,y-l[1]*r*.75,0,x+l[0]*r*.35,y-l[1]*r*.35,r*(1.75-.35*Math.abs(l[2])));const f=l[2]<0?1+l[2]*.7:1,G=v=>`rgb(${v.map(q=>Math.round(q*f))})`;g.addColorStop(0,G([172,168,162]));g.addColorStop(.55,G([116,113,107]));g.addColorStop(1,'#25231f');c.fillStyle=g;c.beginPath();c.ellipse(x,y,r*1.04,r*.86,-.4,0,7);c.fill();return}
+  if(r>22*d||id==='saturn'&&r>5*d){if(Globe.has(id)){let R=r,k=1;const side=Math.min(2048,Math.ceil(2*r*ext));k=side/(2*r*ext);if(sc.width!==side||sc.height!==side)sc.width=sc.height=side;const z=r*k/Globe.size(id,side,side)*(id==='sun3'?1.36:1);if(Globe.draw(id,{yaw:0,pitch:0,zoom:z,m,l,hard:l!==FLAT,t:30+t},sc)){c.drawImage(sc,x-side/2/k,y-side/2/k,side/k,side/k);return}}
    else if(!asked[id]){asked[id]=1;Globe.load(id).then(()=>{asked[id]=0;SYS.poke?.()},()=>{})}}
+  /* small on screen: still a live globe, kept as a sprite and redrawn only when it has visibly turned. A few per frame, so a crowded map stays smooth. */
+  if(id!=='sun3'&&Globe.hasSmall(id)){const T=[12,18,26,38,56,84,130].find(v=>v>=r*1.25)||Math.ceil(r*1.25),p=sprites[id]||={};let e=9;if(p.m&&p.T===T){e=0;for(let i=0;i<3;i++){e=Math.max(e,Math.abs(p.l[i]-l[i]));for(let j=0;j<3;j++)e=Math.max(e,Math.abs(p.m[i][j]-m[i][j]))}}
+   if(e*r>.5*d){if(left>0){left--;const side=Math.ceil(2*T*ext)+2;p.c||=document.createElement('canvas');if(p.c.width!==side)p.c.width=p.c.height=side;if(Globe.draw(id,{yaw:0,pitch:0,zoom:T/Globe.size(id,side,side),m,l,hard:l!==FLAT,small:1},p.c)){p.m=m.map(v=>[...v]);p.l=[...l];p.T=T}}else late=true}
+   if(p.m){const k=r/p.T,w=p.c.width*k;c.drawImage(p.c,x-w/2,y-w/2,w,w);return}}
   const im=thumb(id);if(!im){c.fillStyle='#99a';c.beginPath();c.arc(x,y,r,0,7);c.fill();return}
   const s=id==='saturn'?r/131:id==='sun3'?r/(im.width*.36):r/(im.width*.472);const put=()=>c.drawImage(im,x-im.width*s/2,y-im.height*s/2,im.width*s,im.height*s);if(id!=='sun3')return put();
   /* the Sun's glow is added to the sky; its disk covers it */
@@ -71,7 +76,10 @@ const LINE=[['sun3','The Sun',695700,7.25],['mercury','Mercury',2440.5,0],['venu
     for(let k=-100;k<=100;k++){const u=k/100,p=pr(at(b,E+Math.PI*Math.sign(u)*Math.abs(u)**3));if(last&&(p[2]+last[2]>2*P.z)===front&&!(Math.max(p[0],last[0])<0||Math.min(p[0],last[0])>W||Math.max(p[1],last[1])<0||Math.min(p[1],last[1])>H)){const back=b.P>0?u<=0:u>=0;c.strokeStyle=`rgba(${col},${back?.42+.5*(1-Math.abs(u))**2:.36})`;c.beginPath();c.moveTo(last[0],last[1]);c.lineTo(p[0],p[1]);c.stroke()}last=p}}};
   const orient=q=>{const b=q.b;if(S.line||!q.i||S.real){const sp=(S.line?SYS.day*20:day)/(S.line?1:(b.sp||b.spin||1)),slow=S.line?0:(SYS.day/Math.max(.001,S.rate))*.35*Math.sign(b.sp||b.spin||1);return mul(C,mul(rz(-(b.tl||0)*D),ry(slow-(GLOBES[b.id]?.lon||0)*D)))}
     if(!b.id)return C;const w=q.p.map((v,i)=>P.p[i]-v),h=Math.hypot(...w),z=w.map(v=>v/h);let y=ap(b.F,[0,1,0]);const x=[y[1]*z[2]-y[2]*z[1],y[2]*z[0]-y[0]*z[2],y[0]*z[1]-y[1]*z[0]],g=Math.hypot(...x),X=x.map(v=>v/g);y=[z[1]*X[2]-z[2]*X[1],z[2]*X[0]-z[0]*X[2],z[0]*X[1]-z[1]*X[0]];return mul(C,[0,1,2].map(i=>[X[i],y[i],z[i]]))};
-  const paint=q=>paintBody(c,q.b,q.x,q.y,q.r,orient(q),d,W,H,SYS.day/S.rate*6);
+  /* sunlight. Among the planets it comes from the Sun in the middle; around one planet it comes from far off to the side, and creeps around once a year. */
+  const far0=(()=>{const a=(S.lon??-20)*-D,t=-a-.6+(day/({earth:365.25,mars:687,jupiter:4333,saturn:10759,uranus:30687,neptune:60190,pluto:90560}[S.P?.[0]]||1e9))*2*Math.PI,v=[Math.sin(t),.10,Math.cos(t)],h=Math.hypot(...v);return v.map(q=>q/h)})(),
+   light=q=>{if(S.line||S.real&&!q.i)return FLAT;const v=S.real?q.p.map(p=>-p):far0,h=Math.hypot(...v)||1;return ap(C,v.map(p=>p/h))};left=6;late=false;
+  const paint=q=>paintBody(c,q.b,q.x,q.y,q.r,orient(q),d,W,H,SYS.day/S.rate*6,light(q));
   const far=B.slice(1).sort((a,b)=>a.z-b.z);paths(false);far.filter(q=>q.z<P.z).forEach(paint);paint(P);paths(true);far.filter(q=>q.z>=P.z).forEach(paint);
   if(S.wob){const q=pr([0,0,0]);if(P.r>14*d){c.strokeStyle='rgba(255,213,138,.8)';c.lineWidth=1.2*d;c.beginPath();c.moveTo(q[0]-5*d,q[1]);c.lineTo(q[0]+5*d,q[1]);c.moveTo(q[0],q[1]-5*d);c.lineTo(q[0],q[1]+5*d);c.stroke()}}
   /* names, nudged apart */
@@ -81,7 +89,7 @@ const LINE=[['sun3','The Sun',695700,7.25],['mercury','Mercury',2440.5,0],['venu
   /* ruler, and the date when it is a real one */
   const pm=px/.621371;let bar=1;for(const e of[1,10,100,1e3,1e4,1e5,1e6,1e7,1e8,1e9])for(const v of[1,2,5])if(v*e*pm<W*.33)bar=v*e;const x=14*d,y=H-14*d;c.strokeStyle=c.fillStyle='rgba(225,232,250,.9)';c.lineWidth=1.5*d;c.beginPath();c.moveTo(x,y-4*d);c.lineTo(x,y);c.lineTo(x+bar*pm,y);c.lineTo(x+bar*pm,y-4*d);c.stroke();c.font=`500 ${13*d}px Jost,system-ui,sans-serif`;c.fillText(big(bar)+(bar===1?' mile':' miles'),x,y-9*d);
   if(S.real){const s=new Date(Date.now()+SYS.day*864e5).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});c.fillText(s,W-c.measureText(s).width-14*d,y)}
-  return performance.now()-SYS.t<850||(st.lk||[]).some(l=>!l.on)||S.line&&(Math.abs(S.R0-S.Rt)>S.Rt*.002||S.B.some(b=>Math.abs(b.x-b.tx)>S.Rt*.002))};
+  return late||performance.now()-SYS.t<850||(st.lk||[]).some(l=>!l.on)||S.line&&(Math.abs(S.R0-S.Rt)>S.Rt*.002||S.B.some(b=>Math.abs(b.x-b.tx)>S.Rt*.002))};
  SYS.pick=(x,y)=>{let k=null,b=30;for(const s of SYS.spots){const g=Math.max(0,Math.hypot(s[1]-x,s[2]-y)-s[3]);if(g<b||g===b&&k!==null&&s[3]<SYS.spots.find(q=>q[0]===k)[3]){b=g;k=s[0]}}return k};
  const span=P=>P<1?`${+(P*24).toPrecision(3)} hours`:P<700?`${+P.toPrecision(3)} days`:`${+(P/365.25).toPrecision(3)} years`,gap=t=>{const h=t*24;return h<1?`${Math.round(h*60)} minutes`:h<24?`${+h.toPrecision(2)} hour${h===1?'':'s'}`:`${+t.toPrecision(2)} day${t===1?'':'s'}`};
  SYS.rates=id=>[0,.1,.35,1].map(m=>m*SMAP[GLOBES[id].sys].rate);SYS.rate=id=>SYS.rates(id)[SYS.run];
