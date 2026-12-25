@@ -10,4 +10,5 @@ Each picture, map and model is credited where it appears in the app. The main so
 
 - Milky Way: ESO/S. Brunier (CC BY 4.0), stars removed
 - Star list: d3-celestial, (c) 2015 Olaf Frohn, see `maps/stars-license.txt`
+- Close-up Moon map: Solar System Scope (CC BY 4.0), from NASA data, contrast raised
 - Uranus map: Askaniy Anpilogov and Bjorn Jonsson, non-commercial use only
