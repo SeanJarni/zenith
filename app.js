@@ -81,10 +81,10 @@ function ship(id){const i=CRAFTS.findIndex(c=>c.id===id);if(i<0)return fleet();c
 function library(){
   page.innerHTML=`<h1>Explore</h1><label for="find">Search everything</label><input id="find" type="search" autocomplete="off" placeholder="A name, date or place"><div id="hits"></div><div id="rest">
   <h2>Space maps</h2><p class="small dim">Moons, planets and the real distances between them.</p><div class="maps three">${['s-solar','s-line','s-earth'].map(mapTile).join('')}</div><div class="row" style="margin-top:12px"><a class="btn" href="#systems">See all ${SYSROW.length+1}</a></div>
+  <h2>Spacecraft</h2><p class="small dim">Who is still flying, and where they are today.</p><div class="ships">${['voyager1','webb','curiosity','hubble','iss','parker'].map(id=>shipTile(CRAFTS.find(c=>c.id===id))).join('')}</div><div class="row" style="margin-top:12px"><a class="btn" href="#craft">See all ${CRAFTS.length}</a></div>
   <h2>Stand there</h2><p class="small dim">The sky from other ground, at its true size.</p><div class="maps three">${['here','st-europa','st-phobos'].map(x=>standTile(x)).join('')}</div>
   <h2>The solar system</h2><p class="small dim">Slide from the Sun outward.</p>${rail('solar')}
   <h2>Beyond it</h2>${rail('deep')}
-  <h2>Spacecraft</h2><p class="small dim">Who is still flying, and where they are today.</p><div class="ships">${['voyager1','webb','curiosity'].map(id=>shipTile(CRAFTS.find(c=>c.id===id))).join('')}</div><div class="row" style="margin-top:12px"><a class="btn" href="#craft">See all ${CRAFTS.length}</a></div>
   <h2>Elements</h2><div class="els">${ELS.map(e=>`<a href="#el-${e.z}"><img src="img/el${e.z}.jpg" alt="" loading="lazy"><b>${e.s}</b>${e.n}</a>`).join('')}</div>
   <h2>Lists worth knowing</h2><ul class="list">${F.filter(f=>f.page==='lists').map(f=>`<li><a href="#lists">${esc(f.label)} <span>${esc(f.value.replace(/,.*| elements| of them/,''))}</span></a></li>`).join('')}</ul>
   <h2>Stories</h2><ul class="list">${STORIES.map(s=>`<li><a href="#story-${s.id}">${esc(s.t)}</a></li>`).join('')}</ul>
