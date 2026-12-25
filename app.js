@@ -240,5 +240,11 @@ function route(){globeOff();
 addEventListener('keydown',()=>document.documentElement.classList.add('kb'),true);addEventListener('pointerdown',()=>document.documentElement.classList.remove('kb'),true);
 addEventListener('hashchange',route);route();
 /* offline copy, once the app has its own address */
-if('serviceWorker'in navigator&&/(^localhost$|\.github\.io$)/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&/(^localhost$|\.github\.io$)/.test(location.hostname)){
+  /* updates: look for one each time the app is opened or comes back to the front, and switch over by itself as soon as it is ready.
+     Never in the middle of a quiz or a full-screen view: then it waits for the next page. */
+  const sw=navigator.serviceWorker,had=!!sw.controller;let due=false,seen=Date.now();
+  const swap=()=>{if(due&&!document.querySelector('dialog[open]')&&!/^#quiz/.test(location.hash)&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'')){due=false;location.reload()}};
+  sw.addEventListener('controllerchange',()=>{if(had){due=true;swap()}});addEventListener('hashchange',swap);
+  sw.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-seen>6e4){seen=Date.now();r.update().catch(()=>{})}swap()}})).catch(()=>{})}
 }
