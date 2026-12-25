@@ -12,3 +12,6 @@ Each picture, map and model is credited where it appears in the app. The main so
 - Star list: d3-celestial, (c) 2015 Olaf Frohn, see `maps/stars-license.txt`
 - Close-up Moon map: Solar System Scope (CC BY 4.0), from NASA data, contrast raised
 - Uranus map: Askaniy Anpilogov and Bjorn Jonsson, non-commercial use only
+- Ground in the moon views: NASA photos from Apollo 15 and 17, and Antarctic sea ice, joined and tinted
+- Nearest stars: OpenStax Astronomy, and the HYG star database (CC BY-SA 4.0)
+- Galaxy map (`maps/web.bin`): 2MASS Redshift Survey (Huchra and others), with distances from the NANOGrav galaxy catalog, whose repository is under GPL-3
